@@ -527,24 +527,6 @@ function DetalleCandidatoContent() {
                   </div>
                 </div>
               </div>
-
-              {/* Performance Card */}
-              <div className="bg-[#0d313f] rounded-2xl p-6 text-white">
-                <p className="text-xs uppercase tracking-wide text-white/60 font-semibold">
-                  Indicador visual de desempeño
-                </p>
-                <div className="mt-5 h-2.5 rounded-full bg-white/15 relative overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-[#70a444]"
-                    style={{ width: `${valorIndicador}%` }}
-                  />
-                </div>
-                <div className="mt-2 flex justify-between text-[10px] font-semibold text-white/70">
-                  <span>BAJO</span>
-                  <span>MEDIO</span>
-                  <span>ALTO</span>
-                </div>
-              </div>
             </div>
 
             {/* Right Column (8/12) */}
@@ -561,9 +543,6 @@ function DetalleCandidatoContent() {
                         <th className="py-3 pr-4 font-semibold">Prueba</th>
                         <th className="py-3 pr-4 font-semibold">Fecha</th>
                         <th className="py-3 pr-4 font-semibold">Estado</th>
-                        <th className="py-3 text-right font-semibold">
-                          Puntuación
-                        </th>
                       </tr>
                     </thead>
                     <tbody>
