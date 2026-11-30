@@ -31,7 +31,7 @@ export default function NotificadorTiempoReal() {
       try {
         setLoading(true);
 
-        // 1. Obtener usuario autenticado
+        // 1. Obtener usuario autenticado actual
         const { data: { user } } = await supabase.auth.getUser();
         if (!user || !isMounted) {
           if (isMounted) setLoading(false);
@@ -135,9 +135,9 @@ export default function NotificadorTiempoReal() {
           }
         } 
         
-        // ==========================================
-        // LÓGICA PARA ROL: APLICADOR (Pruebas)
-        // ==========================================
+        // ===================================================================
+        // LÓGICA PARA ROL: APLICADOR (Pruebas creadas por el usuario logueado)
+        // ===================================================================
         else if (rolUsuario === 'aplicador') {
           const { data: resultadosRecientes, error: errorResultados } = await supabase
             .from('candidate_results')
@@ -146,9 +146,11 @@ export default function NotificadorTiempoReal() {
               status,
               started_at,
               completed_at,
+              user_id,
               candidates (full_name, paternal_surname, maternal_surname),
               tests (name)
             `)
+            .eq('user_id', user.id) // <-- Filtro clave: solo las creadas por este aplicador
             .in('status', ['en_proceso', 'completo'])
             .order('started_at', { ascending: false })
             .limit(20);
@@ -187,17 +189,22 @@ export default function NotificadorTiempoReal() {
             setListaNotificaciones(notifsIniciales.slice(0, 15));
             setLoading(false);
 
-            // Suscripción Realtime para Aplicador
+            // Suscripción Realtime filtrada exclusivamente para las pruebas de este usuario
             channel = supabase
-              .channel('realtime_aplicador_results')
+              .channel(`realtime_aplicador_results_${user.id}`)
               .on(
                 'postgres_changes',
-                { event: '*', schema: 'public', table: 'candidate_results' },
+                { 
+                  event: '*', 
+                  schema: 'public', 
+                  table: 'candidate_results',
+                  filter: `user_id=eq.${user.id}` // <-- Filtro en tiempo real por usuario logueado
+                },
                 async (payload) => {
                   const registroModificado = payload.new as any;
                   if (!registroModificado || !['en_proceso', 'completo'].includes(registroModificado.status)) return;
 
-                  // Consultar datos relacionados para armar el mensaje descriptivo
+                  // Consultar datos completos relacionados para armar el mensaje descriptivo
                   const { data: detalleCompleto } = await supabase
                     .from('candidate_results')
                     .select(`
@@ -298,7 +305,6 @@ export default function NotificadorTiempoReal() {
     setListaNotificaciones([]);
   };
 
-  // Si no cuenta con permisos válidos, no renderizamos la campana
   if (!tieneAcceso && !loading) {
     return null;
   }
@@ -326,7 +332,7 @@ export default function NotificadorTiempoReal() {
           <div 
             className="fixed inset-0 z-[998] bg-black/10 sm:hidden" 
             onClick={() => setIsOpen(false)} 
-          />
+          /> adea    aaa
 
           <div className="fixed left-4 right-4 mx-auto top-20 max-w-sm sm:absolute sm:inset-auto sm:right-0 sm:mt-2 sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-100 z-[999] overflow-hidden">
             <div className="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
