@@ -75,9 +75,6 @@ export default function SideNavBar({ title, role, candidateId, onToggleCollapse 
   const [notaEvaluador, setNotaEvaluador] = useState<string | null>(null);
   const [cargandoNota, setCargandoNota] = useState<boolean>(false);
 
-  // Estado del modal de ayuda
-  const [modalAyudaAbierto, setModalAyudaAbierto] = useState<boolean>(false);
-
   const filteredNavItems = navItems.filter((item) => item.roles.includes(role));
 
   const handleToggle = () => {
@@ -86,7 +83,6 @@ export default function SideNavBar({ title, role, candidateId, onToggleCollapse 
     if (onToggleCollapse) {
       onToggleCollapse(newState); // Notificamos a la página principal
     }
-  
   };
 
   useEffect(() => {
@@ -266,16 +262,16 @@ export default function SideNavBar({ title, role, candidateId, onToggleCollapse 
 
         {/* Persistent Footer Actions */}
         <div className="px-3 mt-auto pt-4 border-t border-slate-200 space-y-1">
-          <button
-            onClick={() => setModalAyudaAbierto(true)}
+          <Link
+            href="/dashboard/ayuda"
             title={isCollapsed ? "Ayuda" : undefined}
             className={`w-full text-slate-600 px-3 py-3 flex items-center gap-3 hover:bg-slate-200/60 transition-all rounded-xl text-left cursor-pointer ${
-              isCollapsed ? 'justify-center' : ''
-            }`}
+              pathname === '/dashboard/ayuda' ? 'bg-slate-200/80 text-[#0d313f] font-bold' : ''
+            } ${isCollapsed ? 'justify-center' : ''}`}
           >
-            <HelpCircle size={20} className="text-slate-400 shrink-0" />
+            <HelpCircle size={20} className={`shrink-0 ${pathname === '/dashboard/ayuda' ? 'text-[#70a444]' : 'text-slate-400'}`} />
             {!isCollapsed && <span className="font-medium text-sm truncate">Ayuda</span>}
-          </button>
+          </Link>
           <button
             title={isCollapsed ? "Cerrar Sesión" : undefined}
             className={`w-full text-red-600 px-3 py-3 flex items-center gap-3 hover:bg-red-50 transition-all rounded-xl text-left cursor-pointer ${
@@ -287,50 +283,6 @@ export default function SideNavBar({ title, role, candidateId, onToggleCollapse 
             {!isCollapsed && <span className="font-bold text-sm truncate">Cerrar Sesión</span>}
           </button>
         </div>
-
-        {/* Modal de Ayuda */}
-        {modalAyudaAbierto && (
-          <div
-            className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
-            onClick={() => setModalAyudaAbierto(false)}
-          >
-            <div
-              className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
-                <h3 className="font-bold text-[#0d313f] flex items-center gap-2">
-                  <HelpCircle size={18} className="text-[#70a444]" />
-                  Centro de Ayuda
-                </h3>
-                <button
-                  onClick={() => setModalAyudaAbierto(false)}
-                  className="p-2 hover:bg-slate-100 rounded-lg text-slate-500 hover:text-slate-700 transition-colors cursor-pointer"
-                >
-                  <X size={18} />
-                </button>
-              </div>
-              <div className="px-6 py-5 text-sm text-slate-600 space-y-3">
-                <p>
-                  ¿Necesitas ayuda para usar el portal? Revisa la guía de usuario
-                  o contacta al administrador del sistema.
-                </p>
-                <p className="text-xs text-slate-400">
-                  Si tienes problemas con tus credenciales o el flujo de pruebas,
-                  comunícate con soporte técnico.
-                </p>
-              </div>
-              <div className="px-6 py-4 border-t border-slate-100 flex justify-end">
-                <button
-                  onClick={() => setModalAyudaAbierto(false)}
-                  className="px-5 py-2 text-sm font-semibold text-white bg-[#0d313f] rounded-lg hover:bg-[#164a5c] transition-colors cursor-pointer"
-                >
-                  Entendido
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
       </aside>
     </>
   );
