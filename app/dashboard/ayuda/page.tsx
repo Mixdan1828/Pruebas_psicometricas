@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from 'react';
+import Image from 'next/image';
 import SideNavBar from '../../componentes/SideNavBar';
 import { BookOpen, Video, FileText, Download, ShieldCheck, UserCheck, ChevronRight } from 'lucide-react';
 
@@ -10,6 +11,7 @@ interface RecursoAyuda {
   descripcion: string;
   tipo: 'pdf' | 'video';
   url: string; // URL pública de Supabase Storage
+  portada: string; // Ruta de la imagen en public/images/
 }
 
 const recursosPorPerfil: Record<'aplicador' | 'admin', RecursoAyuda[]> = {
@@ -20,13 +22,15 @@ const recursosPorPerfil: Record<'aplicador' | 'admin', RecursoAyuda[]> = {
       descripcion: 'Guía paso a paso sobre cómo asignar pruebas, revisar historiales y registrar observaciones de los candidatos.',
       tipo: 'pdf',
       url: 'https://kzkekschzubgcbqwpfpz.supabase.co/storage/v1/object/public/Manuales_y_Videos/Aplicador%20de%20pruebas/Manual%20de%20usuario%20para%20Aplicadores%20de%20pruebas.pdf',
+      portada: '/images/Manual_de_usuario_para_Aplicadores_de_pruebas.png',
     },
     {
       id: 'app-vid-1',
       titulo: 'Videotutorial: Cómo asignar y gestionar evaluaciones',
       descripcion: 'Explicación en video sobre el flujo completo de control y seguimiento de pruebas psicométricas.',
       tipo: 'video',
-      url: 'https://kzkekschzubgcbqwpfpz.supabase.co/storage/v1/object/public/Manuales_y_Videos/Aplicador%20de%20pruebas/tu_video_aplicador.mp4', // Asegúrate de colocar aquí la URL pública de tu video en Supabase
+      url: '', 
+      portada: '/images/Manual_de_usuario_para_Aplicadores_de_pruebas.png', // Puedes usar la misma o una específica para video
     },
   ],
   admin: [
@@ -36,13 +40,15 @@ const recursosPorPerfil: Record<'aplicador' | 'admin', RecursoAyuda[]> = {
       descripcion: 'Documentación técnica para la gestión de accesos, creación de enlaces con tokens y supervisión general.',
       tipo: 'pdf',
       url: 'https://kzkekschzubgcbqwpfpz.supabase.co/storage/v1/object/public/Manuales_y_Videos/Administrador/Manual%20de%20usuario%20para%20Administradores.pdf',
+      portada: '/images/Manual_de_usuario_para_Administradores.png',
     },
     {
       id: 'admin-vid-1',
       titulo: 'Videotutorial: Configuración y administración del sistema',
       descripcion: 'Recorrido visual por el panel de control administrativo y manejo de reportes globales.',
       tipo: 'video',
-      url: 'https://kzkekschzubgcbqwpfpz.supabase.co/storage/v1/object/public/Manuales_y_Videos/Administrador/tu_video_admin.mp4', // Asegúrate de colocar aquí la URL pública de tu video en Supabase
+      url: '', 
+      portada: '/images/Manual_de_usuario_para_Administradores.png', // Puedes usar la misma o una específica para video
     },
   ],
 };
@@ -114,7 +120,17 @@ export default function AyudaPage() {
                 className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col justify-between hover:shadow-md transition-shadow"
               >
                 <div>
-                  <div className="flex items-center justify-between mb-4">
+                  {/* Portada del Manual / Recurso */}
+                  <div className="w-full h-48 bg-slate-100 rounded-xl overflow-hidden mb-4 relative border border-slate-100 flex items-center justify-center">
+                    <Image
+                      src={recurso.portada}
+                      alt={recurso.titulo}
+                      fill
+                      className="object-cover hover:scale-105 transition-transform duration-300"
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between mb-3">
                     <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide ${
                       recurso.tipo === 'pdf' ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-blue-50 text-blue-700 border border-blue-200'
                     }`}>
@@ -174,7 +190,6 @@ export default function AyudaPage() {
                         )}
                       </div>
 
-                      {/* Botón opcional para descargar el archivo de video */}
                       {recurso.url && (
                         <div className="flex justify-end">
                           <a
