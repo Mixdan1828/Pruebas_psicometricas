@@ -569,13 +569,6 @@ function DetalleCandidatoContent() {
                                 {st.label}
                               </span>
                             </td>
-                            <td
-                              className={`py-4 text-right font-bold ${
-                                i === 0 ? "text-[#70a444]" : "text-slate-600"
-                              }`}
-                            >
-                              {formatearScore(p.score_json)}
-                            </td>
                           </tr>
                         );
                       })}
