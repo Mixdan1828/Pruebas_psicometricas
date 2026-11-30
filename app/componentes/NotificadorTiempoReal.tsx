@@ -334,7 +334,7 @@ export default function NotificadorTiempoReal() {
             onClick={() => setIsOpen(false)} 
           /> adea    aaa
 
-          <div className="fixed left-4 right-4 mx-auto top-20 max-w-sm sm:absolute sm:inset-auto sm:right-0 sm:mt-2 sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-100 z-[999] overflow-hidden">
+          <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-100 z-[999] overflow-hidden">
             <div className="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
               <h4 className="text-xs font-bold text-[#123440] uppercase tracking-wider">
                 Notificaciones ({totalNoLeidas})
