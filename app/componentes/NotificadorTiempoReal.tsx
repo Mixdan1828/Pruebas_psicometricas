@@ -332,7 +332,7 @@ export default function NotificadorTiempoReal() {
           <div 
             className="fixed inset-0 z-[998] bg-black/10 sm:hidden" 
             onClick={() => setIsOpen(false)} 
-          /> adea    aaa
+          /> 
 
           <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-100 z-[999] overflow-hidden">
             <div className="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
