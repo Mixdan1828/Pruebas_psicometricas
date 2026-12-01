@@ -29,7 +29,7 @@ const recursosPorPerfil: Record<'aplicador' | 'admin', RecursoAyuda[]> = {
       titulo: 'Videotutorial: Cómo asignar y gestionar evaluaciones',
       descripcion: 'Explicación en video sobre el flujo completo de control y seguimiento de pruebas psicométricas.',
       tipo: 'video',
-      url: '', 
+      url: 'https://kzkekschzubgcbqwpfpz.supabase.co/storage/v1/object/public/Manuales_y_Videos/Aplicador%20de%20pruebas/Video%20para%20Aplicador%20de%20pruebas.mp4', 
       portada: '/images/Manual_de_usuario_para_Aplicadores_de_pruebas.png', // Puedes usar la misma o una específica para video
     },
   ],
@@ -47,7 +47,7 @@ const recursosPorPerfil: Record<'aplicador' | 'admin', RecursoAyuda[]> = {
       titulo: 'Videotutorial: Configuración y administración del sistema',
       descripcion: 'Recorrido visual por el panel de control administrativo y manejo de reportes globales.',
       tipo: 'video',
-      url: '', 
+      url: 'https://kzkekschzubgcbqwpfpz.supabase.co/storage/v1/object/public/Manuales_y_Videos/Administrador/Video%20para%20Administradores.mp4', 
       portada: '/images/Manual_de_usuario_para_Administradores.png', // Puedes usar la misma o una específica para video
     },
   ],
