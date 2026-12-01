@@ -21,7 +21,7 @@ const recursosPorPerfil: Record<'aplicador' | 'admin', RecursoAyuda[]> = {
       titulo: 'Manual de Usuario - Módulo Aplicador',
       descripcion: 'Guía paso a paso sobre cómo asignar pruebas, revisar historiales y registrar observaciones de los candidatos.',
       tipo: 'pdf',
-      url: 'https://kzkekschzubgcbqwpfpz.supabase.co/storage/v1/object/public/Manuales_y_Videos/Aplicador%20de%20pruebas/Manual%20de%20usuario%20para%20Aplicadores%20de%20pruebas.pdf',
+      url: 'https://kzkekschzubgcbqwpfpz.supabase.co/storage/v1/object/public/Manuales_y_Videos/Aplicador%20de%20pruebas/Manual%20%20usuario%20para%20Aplicadores%20de%20pruebas.pdf',
       portada: '/images/Manual_de_usuario_para_Aplicadores_de_pruebas.png',
     },
     {
@@ -39,7 +39,7 @@ const recursosPorPerfil: Record<'aplicador' | 'admin', RecursoAyuda[]> = {
       titulo: 'Manual de Administración y Control',
       descripcion: 'Documentación técnica para la gestión de accesos, creación de enlaces con tokens y supervisión general.',
       tipo: 'pdf',
-      url: 'https://kzkekschzubgcbqwpfpz.supabase.co/storage/v1/object/public/Manuales_y_Videos/Administrador/Manual%20de%20usuario%20para%20Administradores.pdf',
+      url: 'https://kzkekschzubgcbqwpfpz.supabase.co/storage/v1/object/public/Manuales_y_Videos/Administrador/Manual%20%20usuario%20para%20Administradores.pdf',
       portada: '/images/Manual_de_usuario_para_Administradores.png',
     },
     {
