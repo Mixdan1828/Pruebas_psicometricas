@@ -81,6 +81,8 @@ const SERIES_DEFINITIONS = [
   }
 ];
 
+const SERIE_IV_INDEX = 3;
+
 export default function TermanView({ testData, onComplete }: TermanViewProps) {
   const [currentSeriesIndex, setCurrentSeriesIndex] = useState(0);
   const [userAnswers, setUserAnswers] = useState<Record<string, any>>({});
@@ -107,6 +109,11 @@ export default function TermanView({ testData, onComplete }: TermanViewProps) {
   useEffect(() => {
     timeLeftRef.current = timeLeft;
   }, [timeLeft]);
+
+  const currentSeriesIndexRef = useRef(currentSeriesIndex);
+  useEffect(() => {
+    currentSeriesIndexRef.current = currentSeriesIndex;
+  }, [currentSeriesIndex]);
 
   const incompleteSerieIVRef = useRef<number[]>([]);
 
@@ -138,7 +145,7 @@ export default function TermanView({ testData, onComplete }: TermanViewProps) {
     if (hasCompletedRef.current) return;
 
     const incomplete = incompleteSerieIVRef.current;
-    if (incomplete.length > 0 && timeLeftRef.current > 0) {
+    if (currentSeriesIndexRef.current === SERIE_IV_INDEX && incomplete.length > 0 && timeLeftRef.current > 0) {
       setIncompleteWarning({
         visible: true,
         questions: incomplete,
@@ -181,6 +188,7 @@ export default function TermanView({ testData, onComplete }: TermanViewProps) {
     if (hasCompletedRef.current) return;
     if (seriesTimes[currentSeriesIndex] > 0) return;
 
+    setIncompleteWarning(null);
     if (currentSeriesIndex < SERIES_DEFINITIONS.length - 1) {
       setCurrentSeriesIndex((prev) => prev + 1);
       if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -210,30 +218,14 @@ export default function TermanView({ testData, onComplete }: TermanViewProps) {
     }));
   };
 
-  // Validación de respuestas según el tipo y rango de la pregunta
   const checkIsAnswered = useCallback((qNum: number, ans: any) => {
     if (ans === undefined || ans === null || ans === '') return false;
-    
-    // Serie IV (58-75): Debe seleccionar exactamente 2 letras (a,b,c,d,e)
-    if (qNum >= 58 && qNum <= 75) {
-      return Array.isArray(ans) && ans.length === 2;
-    }
-    
-    // Serie V (76-87): Aritmética -> Validar que contenga texto válido y no esté vacío
-    if (qNum >= 76 && qNum <= 87) {
-      return String(ans).trim().length > 0;
-    }
-    
-    // Serie VIII (128-144): Debe tener seleccionado V ('v') o F ('f')
-    if (qNum >= 128 && qNum <= 144) {
-      return Boolean(ans?.verdadFalso);
-    }
-    
-    // Serie X (163-173): Debe tener ambos campos de secuencia numérica/fracción llenos
+    if (qNum >= 58 && qNum <= 75) return Array.isArray(ans) && ans.length === 2;
+    if (qNum >= 76 && qNum <= 87) return String(ans).trim().length > 0;
+    if (qNum >= 128 && qNum <= 144) return Boolean(ans?.verdadFalso);
     if (qNum >= 163 && qNum <= 173) {
       return Boolean(ans?.num1 !== undefined && String(ans?.num1).trim() !== '' && ans?.num2 !== undefined && String(ans?.num2).trim() !== '');
     }
-    
     return true;
   }, []);
 
@@ -264,34 +256,30 @@ export default function TermanView({ testData, onComplete }: TermanViewProps) {
     incompleteSerieIVRef.current = incompleteSerieIVQuestions;
   }, [incompleteSerieIVQuestions]);
 
-  const handleNextSeries = () => {
-    const incomplete = incompleteSerieIVQuestions;
-    if (incomplete.length > 0 && timeLeft > 0) {
-      setIncompleteWarning({
-        visible: true,
-        questions: incomplete,
-        onConfirm: () => {
-          setIncompleteWarning(null);
-          if (currentSeriesIndex < SERIES_DEFINITIONS.length - 1) {
-            setCurrentSeriesIndex((prev) => prev + 1);
-            if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
-          } else {
-            finishTest();
-          }
-        }
-      });
-      return;
-    }
-
+  const advanceSeries = useCallback(() => {
+    setIncompleteWarning(null);
     if (currentSeriesIndex < SERIES_DEFINITIONS.length - 1) {
       setCurrentSeriesIndex((prev) => prev + 1);
       if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
       finishTest();
     }
+  }, [currentSeriesIndex, finishTest]);
+
+  const handleNextSeries = () => {
+    if (currentSeriesIndex === SERIE_IV_INDEX && incompleteSerieIVQuestions.length > 0 && timeLeft > 0) {
+      setIncompleteWarning({
+        visible: true,
+        questions: incompleteSerieIVQuestions,
+        onConfirm: advanceSeries
+      });
+      return;
+    }
+    advanceSeries();
   };
 
   const handlePrevSeries = () => {
+    setIncompleteWarning(null);
     if (currentSeriesIndex > 0) {
       setCurrentSeriesIndex((prev) => prev - 1);
       if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -306,7 +294,6 @@ export default function TermanView({ testData, onComplete }: TermanViewProps) {
 
   return (
     <div className="bg-[#F9F9F7] text-slate-800 min-h-screen flex flex-col font-body pb-12">
-      {/* HEADER */}
       <header className="sticky top-0 left-0 right-0 z-50 bg-white border-b border-slate-200 shadow-sm py-3 px-6">
         <div className="max-w-4xl mx-auto flex justify-between items-center">
           <h1 className="font-headline font-bold text-slate-900 text-base md:text-lg truncate">
@@ -324,10 +311,38 @@ export default function TermanView({ testData, onComplete }: TermanViewProps) {
         </div>
       </header>
 
-      {/* CONTENEDOR PRINCIPAL */}
       <main className="flex-grow max-w-4xl w-full mx-auto px-4 mt-6 space-y-6">
+        {currentSeriesIndex === SERIE_IV_INDEX && incompleteWarning?.visible && (
+          <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-4">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
+              <div>
+                <h3 className="font-bold text-amber-800 text-sm">Preguntas incompletas en Serie IV</h3>
+                <p className="text-amber-700 text-xs mt-1">
+                  Las siguientes preguntas no tienen las 2 opciones requeridas:{" "}
+                  {incompleteWarning.questions.join(', ')}
+                </p>
+              </div>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setIncompleteWarning(null)}
+                className="text-xs bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg hover:bg-slate-200 transition-colors"
+              >
+                Revisar preguntas pendientes
+              </button>
+              <button
+                type="button"
+                onClick={incompleteWarning.onConfirm}
+                className="text-xs bg-[#416912] text-white px-3 py-1.5 rounded-lg hover:bg-green-700 transition-colors"
+              >
+                Continuar de todos modos
+              </button>
+            </div>
+          </div>
+        )}
 
-        {/* TARJETA DE TÍTULO Y NAVEGACIÓN */}
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
           <div className="text-center">
             <h2 className="font-headline font-extrabold text-2xl md:text-3xl text-slate-900 mb-1">
@@ -338,7 +353,6 @@ export default function TermanView({ testData, onComplete }: TermanViewProps) {
             </p>
           </div>
 
-          {/* APARTADO DE INSTRUCCIONES DE LA SERIE */}
           <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm text-slate-700">
             <span className="font-bold">Instrucciones:</span> {currentSeriesDef.instruction}
           </div>
@@ -382,7 +396,6 @@ export default function TermanView({ testData, onComplete }: TermanViewProps) {
           </div>
         </div>
 
-        {/* LISTA DE PREGUNTAS DE LA SERIE */}
         {seriesQuestions.length === 0 ? (
           <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-8 text-center text-slate-500">
             No se encontraron preguntas cargadas para esta serie específica en la base de datos.
@@ -432,7 +445,6 @@ export default function TermanView({ testData, onComplete }: TermanViewProps) {
                   {questionTitle}
                 </h3>
 
-                {/* 1. Series 1-16 y 108-127: Opción múltiple guardando minúsculas a, b, c, d */}
                 {(((qNum >= 1 && qNum <= 16) || (qNum >= 108 && qNum <= 127))) && (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     {opciones.map((op: any, opIndex: number) => {
@@ -461,7 +473,6 @@ export default function TermanView({ testData, onComplete }: TermanViewProps) {
                   </div>
                 )}
 
-                {/* 2. Series 17-27: Opción múltiple estándar a, b, c */}
                 {((qNum >= 17 && qNum <= 27)) && (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     {opciones.map((op: any, opIndex: number) => {
@@ -490,7 +501,6 @@ export default function TermanView({ testData, onComplete }: TermanViewProps) {
                   </div>
                 )}
 
-                {/* 3. Serie III (28-57): Vocabulario -> Guarda 'i' (igual) o 'o' (opuesto) */}
                 {(qNum >= 28 && qNum <= 57) && (() => {
                   const p1 = formatOptionText(content.palabra_1 || content.palabra1 || content.p1);
                   const p2 = formatOptionText(content.palabra_2 || content.palabra2 || content.p2);
@@ -529,7 +539,6 @@ export default function TermanView({ testData, onComplete }: TermanViewProps) {
                   );
                 })()}
 
-                {/* 4. Serie IV (58-75): Selección Lógica -> Selecciona 2 letras de 'a,b,c,d,e' */}
                 {(qNum >= 58 && qNum <= 75) && (
                   <>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -588,7 +597,6 @@ export default function TermanView({ testData, onComplete }: TermanViewProps) {
                   </>
                 )}
 
-                {/* 5. Serie V (76-87): Aritmética */}
                 {(qNum >= 76 && qNum <= 87) && (
                   <div className="space-y-2">
                     <input
@@ -608,7 +616,6 @@ export default function TermanView({ testData, onComplete }: TermanViewProps) {
                   </div>
                 )}
 
-                {/* 6. Serie VI (88-107): Juicio Práctico */}
                 {(qNum >= 88 && qNum <= 107) && (
                   <div className="grid grid-cols-2 gap-4">
                     {[
@@ -629,7 +636,6 @@ export default function TermanView({ testData, onComplete }: TermanViewProps) {
                   </div>
                 )}
 
-                {/* 7. Serie VIII (128-144): Ordenar oración */}
                 {(qNum >= 128 && qNum <= 144) && (() => {
                   const rawOracion = content.oracion_desordenada || content.oracion || "";
                   const oracionTexto = typeof rawOracion === 'string' ? rawOracion : formatOptionText(rawOracion);
@@ -663,7 +669,6 @@ export default function TermanView({ testData, onComplete }: TermanViewProps) {
                   );
                 })()}
 
-                {/* 8. Serie IX (145-162): Opción múltiple a, b, c, d, e */}
                 {(qNum >= 145 && qNum <= 162) && (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     {opciones.map((op: any, opIndex: number) => {
@@ -692,7 +697,6 @@ export default function TermanView({ testData, onComplete }: TermanViewProps) {
                   </div>
                 )}
 
-                {/* 9. Serie X (163-173): Secuencias numéricas / fracciones */}
                 {(qNum >= 163 && qNum <= 173) && (() => {
                   const secuencia = 
                     content.secuencia || 
