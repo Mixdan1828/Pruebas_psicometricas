@@ -326,36 +326,6 @@ export default function TermanView({ testData, onComplete }: TermanViewProps) {
 
       {/* CONTENEDOR PRINCIPAL */}
       <main className="flex-grow max-w-4xl w-full mx-auto px-4 mt-6 space-y-6">
-        {incompleteWarning && (
-          <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-4">
-            <div className="flex items-start gap-3">
-              <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
-              <div>
-                <h3 className="font-bold text-amber-800 text-sm">Preguntas incompletas en Serie IV</h3>
-                <p className="text-amber-700 text-xs mt-1">
-                  Las siguientes preguntas no tienen las 2 opciones requeridas:{" "}
-                  {incompleteWarning.questions.join(', ')}
-                </p>
-              </div>
-            </div>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => setIncompleteWarning(null)}
-                className="text-xs bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg hover:bg-slate-200 transition-colors"
-              >
-                Revisar preguntas pendientes
-              </button>
-              <button
-                type="button"
-                onClick={incompleteWarning.onConfirm}
-                className="text-xs bg-[#416912] text-white px-3 py-1.5 rounded-lg hover:bg-green-700 transition-colors"
-              >
-                Continuar de todos modos
-              </button>
-            </div>
-          </div>
-        )}
 
         {/* TARJETA DE TÍTULO Y NAVEGACIÓN */}
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
