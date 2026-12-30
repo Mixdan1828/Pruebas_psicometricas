@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useRef, useCallback, useMemo } from 'react';
-import { ChevronLeft, ChevronRight, CheckCircle, Timer } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CheckCircle, Timer, AlertTriangle } from 'lucide-react';
 
 interface TermanViewProps {
   testData: any;
@@ -85,15 +85,30 @@ export default function TermanView({ testData, onComplete }: TermanViewProps) {
   const [currentSeriesIndex, setCurrentSeriesIndex] = useState(0);
   const [userAnswers, setUserAnswers] = useState<Record<string, any>>({});
   const hasCompletedRef = useRef(false);
+  const [incompleteWarning, setIncompleteWarning] = useState<{
+    visible: boolean;
+    questions: number[];
+    onConfirm: () => void;
+  } | null>(null);
 
   const [seriesTimes, setSeriesTimes] = useState<number[]>(() =>
     SERIES_DEFINITIONS.map(def => def.timeMinutes * 60)
   );
 
+  const currentSeriesDef = SERIES_DEFINITIONS[currentSeriesIndex];
+  const timeLeft = seriesTimes[currentSeriesIndex];
+
   const userAnswersRef = useRef(userAnswers);
   useEffect(() => {
     userAnswersRef.current = userAnswers;
   }, [userAnswers]);
+
+  const timeLeftRef = useRef(timeLeft);
+  useEffect(() => {
+    timeLeftRef.current = timeLeft;
+  }, [timeLeft]);
+
+  const incompleteSerieIVRef = useRef<number[]>([]);
 
   const onCompleteRef = useRef(onComplete);
   useEffect(() => {
@@ -121,6 +136,25 @@ export default function TermanView({ testData, onComplete }: TermanViewProps) {
 
   const finishTest = useCallback(() => {
     if (hasCompletedRef.current) return;
+
+    const incomplete = incompleteSerieIVRef.current;
+    if (incomplete.length > 0 && timeLeftRef.current > 0) {
+      setIncompleteWarning({
+        visible: true,
+        questions: incomplete,
+        onConfirm: () => {
+          setIncompleteWarning(null);
+          if (hasCompletedRef.current) return;
+          hasCompletedRef.current = true;
+          Promise.resolve(onCompleteRef.current(userAnswersRef.current))
+            .catch(() => {
+              hasCompletedRef.current = false;
+            });
+        }
+      });
+      return;
+    }
+
     hasCompletedRef.current = true;
     Promise.resolve(onCompleteRef.current(userAnswersRef.current))
       .catch(() => {
@@ -203,9 +237,6 @@ export default function TermanView({ testData, onComplete }: TermanViewProps) {
     return true;
   }, []);
 
-  const currentSeriesDef = SERIES_DEFINITIONS[currentSeriesIndex];
-  const timeLeft = seriesTimes[currentSeriesIndex];
-
   const seriesQuestions = useMemo(() => {
     return allQuestions.filter((q: any) => {
       const qNum = q.order_index;
@@ -219,7 +250,39 @@ export default function TermanView({ testData, onComplete }: TermanViewProps) {
 
   const globalProgressPercent = allQuestions.length > 0 ? Math.round((totalAnsweredGlobal / allQuestions.length) * 100) : 0;
 
+  const incompleteSerieIVQuestions = useMemo(() => {
+    return allQuestions
+      .filter((q: any) => {
+        const qNum = q.order_index;
+        return qNum >= 58 && qNum <= 75 && !checkIsAnswered(qNum, userAnswers[q.id]);
+      })
+      .map((q: any) => q.order_index)
+      .sort((a: number, b: number) => a - b);
+  }, [allQuestions, userAnswers, checkIsAnswered]);
+
+  useEffect(() => {
+    incompleteSerieIVRef.current = incompleteSerieIVQuestions;
+  }, [incompleteSerieIVQuestions]);
+
   const handleNextSeries = () => {
+    const incomplete = incompleteSerieIVQuestions;
+    if (incomplete.length > 0 && timeLeft > 0) {
+      setIncompleteWarning({
+        visible: true,
+        questions: incomplete,
+        onConfirm: () => {
+          setIncompleteWarning(null);
+          if (currentSeriesIndex < SERIES_DEFINITIONS.length - 1) {
+            setCurrentSeriesIndex((prev) => prev + 1);
+            if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+          } else {
+            finishTest();
+          }
+        }
+      });
+      return;
+    }
+
     if (currentSeriesIndex < SERIES_DEFINITIONS.length - 1) {
       setCurrentSeriesIndex((prev) => prev + 1);
       if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -263,7 +326,37 @@ export default function TermanView({ testData, onComplete }: TermanViewProps) {
 
       {/* CONTENEDOR PRINCIPAL */}
       <main className="flex-grow max-w-4xl w-full mx-auto px-4 mt-6 space-y-6">
-        
+        {incompleteWarning && (
+          <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-4">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
+              <div>
+                <h3 className="font-bold text-amber-800 text-sm">Preguntas incompletas en Serie IV</h3>
+                <p className="text-amber-700 text-xs mt-1">
+                  Las siguientes preguntas no tienen las 2 opciones requeridas:{" "}
+                  {incompleteWarning.questions.join(', ')}
+                </p>
+              </div>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setIncompleteWarning(null)}
+                className="text-xs bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg hover:bg-slate-200 transition-colors"
+              >
+                Revisar preguntas pendientes
+              </button>
+              <button
+                type="button"
+                onClick={incompleteWarning.onConfirm}
+                className="text-xs bg-[#416912] text-white px-3 py-1.5 rounded-lg hover:bg-green-700 transition-colors"
+              >
+                Continuar de todos modos
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* TARJETA DE TÍTULO Y NAVEGACIÓN */}
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
           <div className="text-center">
@@ -330,6 +423,7 @@ export default function TermanView({ testData, onComplete }: TermanViewProps) {
             const content = q.content_jsonb;
             const ans = userAnswers[q.id];
             const isAnswered = checkIsAnswered(qNum, ans);
+            const currentSelected: string[] = Array.isArray(ans) ? ans : [];
             
             const opciones = content.opciones || content.options || content.choices || [];
             const questionTitle = formatOptionText(content.pregunta || content.text || content.enunciado || content.title) || 
@@ -341,10 +435,26 @@ export default function TermanView({ testData, onComplete }: TermanViewProps) {
                   <span className="px-3 py-1 bg-slate-100 text-slate-700 rounded-lg text-xs font-bold uppercase tracking-wider">
                     PREGUNTA {qNum}
                   </span>
-                  {isAnswered && (
-                    <span className="text-xs bg-emerald-100 text-emerald-800 font-semibold px-3 py-1 rounded-full">
-                      Respuesta registrada
-                    </span>
+                  {qNum >= 58 && qNum <= 75 ? (
+                    currentSelected.length === 2 ? (
+                      <span className="text-xs bg-emerald-100 text-emerald-800 font-semibold px-3 py-1 rounded-full">
+                        Respuesta registrada
+                      </span>
+                    ) : currentSelected.length === 1 ? (
+                      <span className="text-xs bg-amber-100 text-amber-800 font-semibold px-3 py-1 rounded-full">
+                        Falta 1 opción
+                      </span>
+                    ) : (
+                      <span className="text-xs bg-slate-100 text-slate-500 font-semibold px-3 py-1 rounded-full">
+                        Sin seleccionar
+                      </span>
+                    )
+                  ) : (
+                    isAnswered && (
+                      <span className="text-xs bg-emerald-100 text-emerald-800 font-semibold px-3 py-1 rounded-full">
+                        Respuesta registrada
+                      </span>
+                    )
                   )}
                 </div>
 
@@ -451,47 +561,64 @@ export default function TermanView({ testData, onComplete }: TermanViewProps) {
 
                 {/* 4. Serie IV (58-75): Selección Lógica -> Selecciona 2 letras de 'a,b,c,d,e' */}
                 {(qNum >= 58 && qNum <= 75) && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    {opciones.map((op: any, opIndex: number) => {
-                      const letter = String.fromCharCode(97 + opIndex);
-                      const label = formatOptionText(op);
-                      const currentSelected: string[] = Array.isArray(ans) ? ans : [];
-                      const isChecked = currentSelected.includes(letter);
+                  <>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {opciones.map((op: any, opIndex: number) => {
+                        const letter = String.fromCharCode(97 + opIndex);
+                        const label = formatOptionText(op);
+                        const currentSelectedLocal: string[] = Array.isArray(ans) ? ans : [];
+                        const isChecked = currentSelectedLocal.includes(letter);
 
-                      const handleCheckboxClick = () => {
-                        if (isChecked) {
-                          handleSelectAnswer(q.id, currentSelected.filter(item => item !== letter));
-                        } else {
-                          if (currentSelected.length < 2) {
-                            handleSelectAnswer(q.id, [...currentSelected, letter]);
+                        const handleCheckboxClick = () => {
+                          if (isChecked) {
+                            handleSelectAnswer(q.id, currentSelectedLocal.filter(item => item !== letter));
                           } else {
-                            handleSelectAnswer(q.id, [currentSelected[1], letter]);
+                            if (currentSelectedLocal.length < 2) {
+                              handleSelectAnswer(q.id, [...currentSelectedLocal, letter]);
+                            } else {
+                              handleSelectAnswer(q.id, [currentSelectedLocal[1], letter]);
+                            }
                           }
-                        }
-                      };
+                        };
 
-                      return (
-                        <button
-                          key={opIndex}
-                          type="button"
-                          onClick={handleCheckboxClick}
-                          className={`flex items-center p-4 rounded-xl border-2 text-left transition-all ${
-                            isChecked ? 'bg-[#BEEE89]/30 border-[#416912]' : 'bg-slate-50 hover:bg-slate-100 border-transparent'
-                          }`}
-                        >
-                          <span className={`w-8 h-8 flex items-center justify-center rounded-lg font-bold text-sm mr-3 uppercase ${
-                            isChecked ? 'bg-[#416912] text-white' : 'bg-slate-200 text-slate-700'
-                          }`}>
-                            {letter}
-                          </span>
-                          <span className="font-medium text-slate-800">{label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
+                        return (
+                          <button
+                            key={opIndex}
+                            type="button"
+                            onClick={handleCheckboxClick}
+                            className={`flex items-center p-4 rounded-xl border-2 text-left transition-all ${
+                              isChecked ? 'bg-[#BEEE89]/30 border-[#416912]' : 'bg-slate-50 hover:bg-slate-100 border-transparent'
+                            }`}
+                          >
+                            <span className={`w-8 h-8 flex items-center justify-center rounded-lg font-bold text-sm mr-3 uppercase ${
+                              isChecked ? 'bg-[#416912] text-white' : 'bg-slate-200 text-slate-700'
+                            }`}>
+                              {letter}
+                            </span>
+                            <span className="font-medium text-slate-800">{label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <div role="status" aria-live="polite" className="mt-4 p-3 rounded-lg text-sm font-medium">
+                      {currentSelected.length === 0 ? (
+                        <div className="bg-amber-50 border border-amber-200 text-amber-800 p-3 rounded-lg">
+                          Debes seleccionar 2 opciones para esta pregunta (0/2 seleccionadas).
+                        </div>
+                      ) : currentSelected.length === 1 ? (
+                        <div className="bg-amber-50 border border-amber-200 text-amber-800 p-3 rounded-lg">
+                          Falta seleccionar 1 opción más (1/2 seleccionadas). Debes escoger ambas respuestas.
+                        </div>
+                      ) : (
+                        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 p-3 rounded-lg">
+                          Listo: 2/2 opciones seleccionadas.
+                        </div>
+                      )}
+                    </div>
+                  </>
                 )}
 
-                {/* 5. Serie V (76-87): Aritmética -> Permite números, diagonales (fracciones) y puntos decimales, bloqueando cualquier texto inválido o letras innecesarias */}
+                {/* 5. Serie V (76-87): Aritmética */}
                 {(qNum >= 76 && qNum <= 87) && (
                   <div className="space-y-2">
                     <input
@@ -501,18 +628,17 @@ export default function TermanView({ testData, onComplete }: TermanViewProps) {
                       placeholder="Escribe el resultado (ej. 25, 3.5, 1/2)..."
                       value={ans || ''}
                       onChange={(e) => {
-                        // Filtro permisivo para aceptar dígitos, puntos decimales, signos y barras diagonales (fracciones)
                         const val = e.target.value.replace(/[^0-9./\-]/g, '');
                         handleSelectAnswer(q.id, val);
                       }}
                     />
                     <p className="text-xs text-slate-400 font-medium">
-                      * Puede ingresar números enteros, decimales o fracciones utilizando la barra (ej: <span className="font-mono">1/2</span>).
+                      Puede ingresar números enteros, decimales o fracciones utilizando la barra (ej: <span className="font-mono">1/2</span>).
                     </p>
                   </div>
                 )}
 
-                {/* 6. Serie VI (88-107): Juicio Práctico -> Guarda palabras "si" o "no" */}
+                {/* 6. Serie VI (88-107): Juicio Práctico */}
                 {(qNum >= 88 && qNum <= 107) && (
                   <div className="grid grid-cols-2 gap-4">
                     {[
@@ -533,7 +659,7 @@ export default function TermanView({ testData, onComplete }: TermanViewProps) {
                   </div>
                 )}
 
-                {/* 7. Serie VIII (128-144): Ordenar oración guardando únicamente 'v' o 'f' */}
+                {/* 7. Serie VIII (128-144): Ordenar oración */}
                 {(qNum >= 128 && qNum <= 144) && (() => {
                   const rawOracion = content.oracion_desordenada || content.oracion || "";
                   const oracionTexto = typeof rawOracion === 'string' ? rawOracion : formatOptionText(rawOracion);
